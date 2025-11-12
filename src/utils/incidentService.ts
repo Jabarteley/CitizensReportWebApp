@@ -4,19 +4,32 @@ import type { Incident } from './types';
 
 export const addIncident = async (incidentData: Omit<Incident, 'id' | 'createdAt' | 'status'>) => {
   try {
+    // Verify user is authenticated
+    const { data: { session }, error: authError } = await supabase.auth.getSession();
+    
+    if (authError || !session) {
+      throw new Error('User not authenticated');
+    }
+
     const { data, error } = await supabase
       .from('incidents')
       .insert([{
         ...incidentData,
         status: 'pending',
         created_at: new Date().toISOString()
-      }]);
+      }])
+      .select('id')
+      .single(); // Get the inserted record's id
 
-    if (error) throw error;
-    return data?.[0]?.id; // Assuming your incidents table has an id field
-  } catch (error) {
+    if (error) {
+      console.error('Supabase insert error:', error);
+      throw error;
+    }
+    
+    return data?.id; 
+  } catch (error: any) {
     console.error('Error adding incident:', error);
-    throw error;
+    throw new Error(error.message || 'Failed to create incident');
   }
 };
 

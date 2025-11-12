@@ -1,5 +1,5 @@
 // utils/types.ts
-export interface Incident = {
+export interface Incident {
   id: string;
   title: string;
   description: string;
